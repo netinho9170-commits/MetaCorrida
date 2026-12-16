@@ -1,0 +1,35 @@
+name: Gerar APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Gerar o APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Renomear
+        run: cp app/build/outputs/apk/debug/app-debug.apk MetaCorrida.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MetaCorrida-apk
+          path: MetaCorrida.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: versao-${{ github.run_number }}
+          name: Meta Corrida - versão ${{ github.run_number }}
+          body: Baixe o arquivo MetaCorrida.apk abaixo e instale no celular.
+          files: MetaCorrida.apk
