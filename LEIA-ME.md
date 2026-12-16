@@ -63,6 +63,48 @@ Com fone, você ouve sem precisar olhar o celular.
 No app, a parte "Hoje" mostra cada hora já fechada com ✓ (bateu) ou ✗ (não bateu).
 A voz pode ser desligada no app. Na primeira vez, o app pede permissão para mostrar notificações: aceite.
 
+## Rastreamento da moto (localização)
+
+Faz o celular enviar a posição da moto para você ver no mapa.
+
+**Transparente, por lei:** enquanto está ligado, aparece no celular uma notificação fixa
+"Localização sendo compartilhada". Combine isso com quem usa a moto antes de ligar — não é para
+rastrear ninguém escondido.
+
+### Parte 1 — Criar o banco de dados grátis (Firebase), uma vez
+
+1. Entre em console.firebase.google.com com uma conta Google e clique em "Adicionar projeto".
+   Dê um nome (ex. metacorrida) e vá avançando (pode pular o Google Analytics).
+2. No menu da esquerda, abra "Realtime Database" > "Criar banco de dados".
+   Escolha um local e comece em "modo de teste".
+3. Copie o link que aparece no topo, parecido com
+   https://metacorrida-xxxx-default-rtdb.firebaseio.com
+4. Na aba "Regras", deixe assim e publique:
+   {
+     "rules": { ".read": true, ".write": true }
+   }
+   (O código secreto do app é o que protege seus dados. Mantenha o código em segredo.)
+
+### Parte 2 — No celular que fica com a moto
+
+1. Abra o Meta Corrida, seção "4. Rastreamento da moto".
+2. Preencha: nome de quem recebe, nome da moto, o link do Firebase. O código secreto já vem pronto.
+3. Toque em "1) Permitir localização" e depois "2) Permitir localização o tempo todo"
+   (escolha "Permitir o tempo todo").
+4. Em Configurações > Apps > Meta Corrida > Bateria, escolha "Sem restrições", para o Android
+   não desligar o envio.
+5. Ligue "Compartilhar localização da moto".
+
+### Parte 3 — No SEU celular, para ver o mapa
+
+1. Abra o link do Mapa da Moto (enviado junto).
+2. Toque em "Configurar" e informe o MESMO link do Firebase e o MESMO código secreto.
+3. Pronto: a moto aparece no mapa, com a última posição, a velocidade e o caminho feito.
+   O mapa se atualiza sozinho a cada 15 segundos.
+
+**Sem internet:** quando o celular da moto fica sem sinal, as posições ficam guardadas e são
+enviadas assim que a internet voltar, então o caminho não se perde.
+
 ## Uso no dia a dia
 
 - **Você não precisa tocar na bolinha.** O app percebe sozinho o que você fez na 99:

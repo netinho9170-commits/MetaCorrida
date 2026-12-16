@@ -198,6 +198,40 @@ class Dados(ctx: Context) {
         ultimosTextos = (listOf(bloco) + linhasAntigas).joinToString("\n\n")
     }
 
+    // ---------- Localização da moto ----------
+    var locAtiva: Boolean
+        get() = p.getBoolean("locAtiva", false)
+        set(v) = p.edit().putBoolean("locAtiva", v).apply()
+    var locUrl: String
+        get() = p.getString("locUrl", "") ?: ""
+        set(v) = p.edit().putString("locUrl", v.trim()).apply()
+    var locCodigo: String
+        get() = p.getString("locCodigo", "") ?: ""
+        set(v) = p.edit().putString("locCodigo", v.trim()).apply()
+    var locNome: String
+        get() = p.getString("locNome", "") ?: ""
+        set(v) = p.edit().putString("locNome", v.trim()).apply()
+    var locDono: String
+        get() = p.getString("locDono", "") ?: ""
+        set(v) = p.edit().putString("locDono", v.trim()).apply()
+    var locIntervalo: Int
+        get() = p.getInt("locIntervalo", 60)
+        set(v) = p.edit().putInt("locIntervalo", v.coerceAtLeast(10)).apply()
+
+    /** Fila de pontos de localização ainda não enviados (um por linha). */
+    fun enfileirarLocal(ponto: String) {
+        val atual = (p.getString("filaLocal", "") ?: "")
+        val novo = (if (atual.isBlank()) ponto else "$atual\n$ponto")
+        // mantém no máximo os últimos 800 pontos
+        val linhas = novo.split("\n").takeLast(800)
+        p.edit().putString("filaLocal", linhas.joinToString("\n")).apply()
+    }
+    fun filaLocal(): List<String> =
+        (p.getString("filaLocal", "") ?: "").split("\n").filter { it.isNotBlank() }
+    fun salvarFilaLocal(linhas: List<String>) {
+        p.edit().putString("filaLocal", linhas.takeLast(800).joinToString("\n")).apply()
+    }
+
     var diagnostico: Boolean
         get() = p.getBoolean("diagnostico", false)
         set(v) = p.edit().putBoolean("diagnostico", v).apply()

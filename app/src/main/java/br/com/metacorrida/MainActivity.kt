@@ -32,6 +32,15 @@ class MainActivity : Activity() {
     private lateinit var painel: TextView
     private lateinit var btnJornada: Button
     private lateinit var diagTexto: TextView
+    private lateinit var locStatus: TextView
+    private lateinit var btnPermLoc: Button
+    private lateinit var btnPermBg: Button
+    private lateinit var locSwitch: Switch
+    private lateinit var campoDono: EditText
+    private lateinit var campoNome: EditText
+    private lateinit var campoUrl: EditText
+    private lateinit var campoCodigo: EditText
+    private lateinit var campoIntervalo: EditText
     private val campos = LinkedHashMap<String, EditText>()
 
     private fun br(v: Double) = String.format(Locale("pt", "BR"), "%.2f", v)
@@ -124,8 +133,83 @@ class MainActivity : Activity() {
             setOnClickListener { salvar() }
         }.also { col.addView(it) }
 
+        // ----- Localização da moto -----
+        titulo("4. Rastreamento da moto (localização)")
+        TextView(this).apply {
+            text = "Envia a posição da moto para você ver no mapa. Enquanto estiver ligado, aparece uma " +
+                "notificação fixa avisando que a localização está sendo compartilhada (combine com quem usa a moto)."
+            textSize = 13f
+        }.also { col.addView(it) }
+
+        fun campoTexto(chave: String, rotulo: String, valor: String, numero: Boolean = false): EditText {
+            TextView(this).apply { text = rotulo; textSize = 14f; setPadding(0, dp(8), 0, 0) }.also { col.addView(it) }
+            val e = EditText(this).apply {
+                if (numero) inputType = InputType.TYPE_CLASS_NUMBER
+                setText(valor)
+            }
+            col.addView(e); return e
+        }
+        campoDono = campoTexto("locDono", "Nome de quem recebe (aparece no aviso): ex. Pai", dados.locDono)
+        campoNome = campoTexto("locNome", "Nome da moto (ex. Moto do João)", dados.locNome)
+        campoUrl = campoTexto("locUrl", "Link do Firebase (ex. https://xxx-default-rtdb.firebaseio.com)", dados.locUrl)
+        if (dados.locCodigo.isBlank()) dados.locCodigo = ("" + (100000..999999).random()) + ("" + (100000..999999).random())
+        campoCodigo = campoTexto("locCodigo", "Código secreto (o mesmo no mapa)", dados.locCodigo)
+        campoIntervalo = campoTexto("locIntervalo", "Enviar a cada quantos segundos", dados.locIntervalo.toString(), true)
+
+        locStatus = TextView(this).apply { textSize = 14f; setPadding(0, dp(10), 0, dp(4)) }.also { col.addView(it) }
+        btnPermLoc = Button(this).apply {
+            text = "1) Permitir localização"
+            setOnClickListener {
+                requestPermissions(arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            }
+        }.also { col.addView(it) }
+        btnPermBg = Button(this).apply {
+            text = "2) Permitir localização o tempo todo"
+            setOnClickListener {
+                if (android.os.Build.VERSION.SDK_INT >= 30)
+                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), 3)
+                else Toast.makeText(this@MainActivity, "Já está liberado", Toast.LENGTH_SHORT).show()
+            }
+        }.also { col.addView(it) }
+
+        locSwitch = Switch(this).apply {
+            text = "Compartilhar localização da moto"
+            isChecked = dados.locAtiva
+            setPadding(0, dp(8), 0, 0)
+            setOnCheckedChangeListener { _, v ->
+                salvarLoc()
+                if (v) {
+                    if (!LocalizacaoService.temPermissaoLocal(this@MainActivity)) {
+                        Toast.makeText(this@MainActivity, "Primeiro permita a localização (botões acima)", Toast.LENGTH_LONG).show()
+                        isChecked = false; return@setOnCheckedChangeListener
+                    }
+                    if (dados.locUrl.isBlank() || dados.locCodigo.isBlank()) {
+                        Toast.makeText(this@MainActivity, "Preencha o link do Firebase primeiro", Toast.LENGTH_LONG).show()
+                        isChecked = false; return@setOnCheckedChangeListener
+                    }
+                    dados.locAtiva = true
+                    LocalizacaoService.iniciar(this@MainActivity)
+                } else {
+                    dados.locAtiva = false
+                    LocalizacaoService.parar(this@MainActivity)
+                }
+                atualizar()
+            }
+        }.also { col.addView(it) }
+        Button(this).apply {
+            text = "Salvar e copiar o link do mapa (para você)"
+            setOnClickListener {
+                salvarLoc()
+                val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("codigo", "Firebase: ${dados.locUrl}\nCódigo: ${dados.locCodigo}\nMoto: ${dados.locNome}"))
+                Toast.makeText(this@MainActivity, "Dados copiados. Cole no mapa.", Toast.LENGTH_LONG).show()
+            }
+        }.also { col.addView(it) }
+
         // ----- Diagnóstico -----
-        titulo("4. Diagnóstico (se a bolinha não aparecer)")
+        titulo("5. Diagnóstico (se a bolinha não aparecer)")
         TextView(this).apply {
             text = "Ligue, abra uma oferta na 99 e volte aqui. Aparece o que o app conseguiu ler da tela. Copie e mande para quem fez o app ajustar."
             textSize = 13f
@@ -149,6 +233,14 @@ class MainActivity : Activity() {
         }.also { col.addView(it) }
 
         setContentView(ScrollView(this).apply { addView(col) })
+    }
+
+    private fun salvarLoc() {
+        dados.locDono = campoDono.text.toString()
+        dados.locNome = campoNome.text.toString()
+        dados.locUrl = campoUrl.text.toString()
+        dados.locCodigo = campoCodigo.text.toString()
+        campoIntervalo.text.toString().trim().toIntOrNull()?.let { dados.locIntervalo = it }
     }
 
     private fun salvar() {
@@ -210,6 +302,15 @@ class MainActivity : Activity() {
             append("Gasolina estimada: R$ ${br(gasolina)} (${br(dados.kmDia)} km)")
         }
         btnJornada.text = if (dados.emJornada) "Pausar jornada" else "Iniciar jornada"
+        val temLoc = LocalizacaoService.temPermissaoLocal(this)
+        val temBg = android.os.Build.VERSION.SDK_INT < 30 ||
+            checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        locStatus.text = (if (temLoc) "✅" else "❌") + " Localização permitida\n" +
+            (if (temBg) "✅" else "❌") + " Localização o tempo todo\n" +
+            (if (LocalizacaoService.rodando) "📍 Enviando a posição da moto" else "⏸ Compartilhamento desligado")
+        btnPermLoc.visibility = if (temLoc) View.GONE else View.VISIBLE
+        btnPermBg.visibility = if (temLoc && !temBg) View.VISIBLE else View.GONE
+        if (dados.locAtiva && !LocalizacaoService.rodando && temLoc) try { LocalizacaoService.iniciar(this) } catch (_: Exception) {}
         diagTexto.text = if (dados.diagnostico) dados.ultimosTextos.ifBlank { "(nada lido ainda)" } else "(desligado)"
     }
 
