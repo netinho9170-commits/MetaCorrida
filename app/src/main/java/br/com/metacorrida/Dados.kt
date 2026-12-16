@@ -185,7 +185,18 @@ class Dados(ctx: Context) {
     // ---------- Diagnóstico ----------
     var ultimosTextos: String
         get() = p.getString("ultimosTextos", "") ?: ""
-        set(v) = p.edit().putString("ultimosTextos", v.take(4000)).apply()
+        set(v) = p.edit().putString("ultimosTextos", v.take(8000)).apply()
+
+    /** Guarda as últimas leituras diferentes (as mais novas em cima), para o diagnóstico. */
+    fun guardarLeitura(origem: String, linhas: List<String>) {
+        val corpo = linhas.joinToString(" | ")
+        val atual = ultimosTextos
+        if (atual.contains(corpo.take(200))) return // igual a uma já guardada
+        val hora = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+        val bloco = "[$hora $origem] $corpo"
+        val linhasAntigas = atual.split("\n\n").filter { it.isNotBlank() }.take(9)
+        ultimosTextos = (listOf(bloco) + linhasAntigas).joinToString("\n\n")
+    }
 
     var diagnostico: Boolean
         get() = p.getBoolean("diagnostico", false)

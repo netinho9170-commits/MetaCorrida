@@ -52,7 +52,7 @@ data class Config(
 object LeitorOferta {
 
     // R$ 12,50  |  R$12,50  |  R$ 1.234,56  |  R$ 12
-    private val reDinheiro = Regex("""R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(\s*/\s*km)?""", RegexOption.IGNORE_CASE)
+    private val reDinheiro = Regex("""R\s?[${'$'}S]\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(\s*/\s*km)?""", RegexOption.IGNORE_CASE)
     // 5,3 km | 5.3km | 12 km  (ignora "R$/km")
     private val reKm = Regex("""(?<![\d/])(\d+(?:[.,]\d+)?)\s*km\b""", RegexOption.IGNORE_CASE)
     // 800 m  (metros, não pega "min")
@@ -62,7 +62,7 @@ object LeitorOferta {
 
     // Palavras do botão que você tocou na 99 (o app só LÊ o toque; quem toca é você)
     private val palavrasAceitar = listOf("aceitar", "aceito", "aceite", "confirmar corrida", "accept")
-    private val palavrasRecusar = listOf("recusar", "rejeitar", "ignorar", "pular", "dispensar", "não aceitar", "nao aceitar", "reject", "decline", "refuse", "skip", "ignore")
+    private val palavrasRecusar = listOf("recusar", "rejeitar", "ignorar", "pular", "dispensar", "não aceitar", "nao aceitar", "reject", "decline", "refuse", "skip", "ignore", "fechar", "close")
 
     // Palavras que aparecem na 99 depois que a corrida foi aceita (indo buscar / em viagem)
     private val palavrasEmAndamento = listOf(

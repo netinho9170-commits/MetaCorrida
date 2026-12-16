@@ -76,6 +76,7 @@ class LeitorCorridaService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        ocr?.fechar()
         handler.removeCallbacks(relogioGerente)
         gerente?.encerrar()
         esconderBolha()
@@ -93,15 +94,24 @@ class LeitorCorridaService : AccessibilityService() {
             }
         } catch (_: Exception) { /* janela mudou no meio da leitura */ }
 
-        if (textos.isEmpty()) { verificarSumico(textos); return }
-        if (dados.diagnostico) dados.ultimosTextos = textos.joinToString("\n")
+        if (textos.isEmpty()) { verificarSumico(textos); return } // a 99 não está na tela
+        if (dados.diagnostico) dados.guardarLeitura("TEXTO", textos)
 
-        var oferta = LeitorOferta.ler(textos)
+        // 1º jeito: ler o texto da tela (rápido)
+        if (analisar(textos)) return
+
+        // 2º jeito: a 99 desenha o cartão da oferta como imagem -> lê a imagem da tela (OCR)
+        if (Ocr.disponivel) lerImagem(textos) else verificarSumico(textos)
+    }
+
+    /** Procura uma oferta nas linhas lidas. Devolve true se achou (e mostrou a bolinha). */
+    private fun analisar(linhas: List<String>): Boolean {
+        var oferta = LeitorOferta.ler(linhas)
         // Tela de corrida em andamento também mostra valor e km: não é oferta nova
-        if (oferta != null && LeitorOferta.emAndamento(textos) && !LeitorOferta.temBotaoAceitar(textos)) oferta = null
+        if (oferta != null && LeitorOferta.emAndamento(linhas) && !LeitorOferta.temBotaoAceitar(linhas)) oferta = null
         // Oferta que você já aceitou ou recusou não volta a aparecer
         if (oferta != null && oferta.assinatura in tratadas) oferta = null
-        if (oferta == null) { verificarSumico(textos); return }
+        if (oferta == null) return false
 
         ultimaVezComOferta = System.currentTimeMillis()
         if (oferta.assinatura != ultimaAssinatura) {
@@ -113,6 +123,32 @@ class LeitorCorridaService : AccessibilityService() {
             val a = LeitorOferta.avaliar(oferta, dados.config.copy(metaHoraCorrida = h.meta), h)
             avaliacaoAtual = a
             mostrarBolha(a)
+        }
+        return true
+    }
+
+    // ---------------- Leitura pela imagem da tela (OCR, sem internet) ----------------
+    private var ocr: Ocr? = null
+    private var ocrOcupado = false
+    private var ultimoOcr = 0L
+
+    private fun lerImagem(textos: List<String>) {
+        val agora = System.currentTimeMillis()
+        if (ocrOcupado || agora - ultimoOcr < 700) return
+        ocrOcupado = true; ultimoOcr = agora
+        val leitor = ocr ?: Ocr(this).also { ocr = it }
+        // Área da nossa bolinha: ignorada, para o app não ler a si mesmo
+        val ignorar = bolha?.let { b ->
+            val xy = IntArray(2); b.getLocationOnScreen(xy)
+            android.graphics.Rect(xy[0], xy[1], xy[0] + b.width, xy[1] + b.height)
+        }
+        leitor.lerTela(ignorar) { linhas ->
+            handler.post {
+                ocrOcupado = false
+                if (linhas == null) { verificarSumico(textos); return@post }
+                if (dados.diagnostico && linhas.isNotEmpty()) dados.guardarLeitura("IMAGEM", linhas)
+                if (!analisar(linhas)) verificarSumico(textos + linhas)
+            }
         }
     }
 
@@ -147,7 +183,7 @@ class LeitorCorridaService : AccessibilityService() {
                 for (i in 0 until n.childCount) n.getChild(i)?.text?.let { partes.add(it.toString()) }
             }
         } catch (_: Exception) {}
-        if (dados.diagnostico) dados.ultimosTextos = "[TOQUE] " + partes.joinToString(" | ") + "\n" + dados.ultimosTextos
+        if (dados.diagnostico) dados.guardarLeitura("TOQUE", partes)
         when (LeitorOferta.tipoClique(partes.joinToString(" "))) {
             Clique.ACEITAR -> aceitou(o)
             Clique.RECUSAR -> recusou(o)
@@ -284,7 +320,7 @@ class LeitorCorridaService : AccessibilityService() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(60) // no alto da tela, longe do botão de aceitar da 99
+            y = dp(118) // abaixo do X de recusar da 99 e acima do cartão da oferta
         }
         wm.addView(caixa, lp)
         bolha = caixa

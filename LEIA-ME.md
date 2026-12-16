@@ -86,6 +86,19 @@ A voz pode ser desligada no app. Na primeira vez, o app pede permissão para mos
 | Gasolina | R$ 6,50/litro |
 | Consumo | 40 km/l |
 
+## Como ele lê a oferta
+
+1. Primeiro, ele tenta ler o **texto** da tela da 99.
+2. Se a 99 desenhar a oferta como imagem, ele **lê a imagem da tela**. Para isso, tira um print
+   interno e reconhece o texto no próprio celular (Google ML Kit, sem internet). O print não é
+   salvo nem enviado. Isso precisa de Android 11 ou mais novo.
+
+## Atualizar o app
+
+O APK é assinado sempre com a mesma chave (`app/metacorrida.keystore`), então cada versão nova
+**instala por cima** da anterior e mantém as permissões. A primeira vez que você trocar para esta
+versão, desinstale a antiga antes.
+
 ## Se a bolinha não aparecer
 
 1. No app, ligue **Diagnóstico** e abra uma oferta na 99.
