@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Meta Corrida</string>
-    <string name="service_label">Meta Corrida – leitor de ofertas</string>
-    <string name="service_desc">Lê o valor e os km das ofertas de corrida da 99 que aparecem na tela e mostra se a corrida bate a sua meta. Este app NUNCA toca em nada nem aceita corridas: ele só lê e mostra.</string>
+    <string name="app_name">Corrida Verde</string>
+    <string name="service_label">Corrida Verde – leitor</string>
+    <string name="service_desc">Lê o valor e os km da corrida da 99 que aparece na tela e mostra uma bolinha verde (boa) ou vermelha (ruim). NÃO aceita corridas nem toca em nada: só lê e mostra.</string>
 </resources>
