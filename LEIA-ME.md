@@ -134,6 +134,10 @@ enviadas assim que a internet voltar, então o caminho não se perde.
 2. Se a 99 desenhar a oferta como imagem, ele **lê a imagem da tela**. Para isso, tira um print
    interno e reconhece o texto no próprio celular (Google ML Kit, sem internet). O print não é
    salvo nem enviado. Isso precisa de Android 11 ou mais novo.
+3. Ele relê a tela sozinho a cada 1,5 segundo enquanto a 99 está aberta, então pega a corrida
+   mesmo quando o cartão fica parado esperando.
+4. Nas corridas "Negocia" (com botões de contraproposta), ele usa o valor do botão
+   "Aceitar por R$...", e não os valores maiores dos botões de negociação.
 
 ## Atualizar o app
 

@@ -59,6 +59,15 @@ class LeitorCorridaService : AccessibilityService() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         gerente = Gerente(this, dados) { texto -> mostrarAviso(texto) }
         handler.post(relogioGerente)
+        handler.post(relogioLeitura)
+    }
+
+    /** Relê a tela sozinho a cada 1,5 s, para pegar a corrida mesmo quando o cartão fica parado. */
+    private val relogioLeitura = object : Runnable {
+        override fun run() {
+            try { lerTela() } catch (_: Exception) {}
+            handler.postDelayed(this, 1_500)
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -78,6 +87,7 @@ class LeitorCorridaService : AccessibilityService() {
     override fun onDestroy() {
         ocr?.fechar()
         handler.removeCallbacks(relogioGerente)
+        handler.removeCallbacks(relogioLeitura)
         gerente?.encerrar()
         esconderBolha()
         super.onDestroy()
@@ -134,7 +144,7 @@ class LeitorCorridaService : AccessibilityService() {
 
     private fun lerImagem(textos: List<String>) {
         val agora = System.currentTimeMillis()
-        if (ocrOcupado || agora - ultimoOcr < 700) return
+        if (ocrOcupado || agora - ultimoOcr < 1200) return
         ocrOcupado = true; ultimoOcr = agora
         val leitor = ocr ?: Ocr(this).also { ocr = it }
         // Área da nossa bolinha: ignorada, para o app não ler a si mesmo

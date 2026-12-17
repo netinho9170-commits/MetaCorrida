@@ -59,6 +59,8 @@ object LeitorOferta {
     private val reMetros = Regex("""(?<![\d.,])(\d{2,4})\s*m\b(?!in)""", RegexOption.IGNORE_CASE)
     // 12 min
     private val reMin = Regex("""(?<!\d)(\d{1,3})\s*min""", RegexOption.IGNORE_CASE)
+    // "Aceitar por R$ 11,31"  (valor real da corrida nas ofertas com contraproposta)
+    private val reAceitarPor = Regex("""aceit\w*\s*por\s*R\s?[${'$'}S]\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)""", RegexOption.IGNORE_CASE)
 
     // Palavras do botão que você tocou na 99 (o app só LÊ o toque; quem toca é você)
     private val palavrasAceitar = listOf("aceitar", "aceito", "aceite", "confirmar corrida", "accept")
@@ -96,14 +98,17 @@ object LeitorOferta {
     fun ler(textos: List<String>): Oferta? {
         val tudo = textos.joinToString(" \n ")
 
-        // Valor: o maior "R$" que não seja "R$/km" e que pareça valor de corrida
+        // Valores em R$ que não sejam "R$/km"
         val valores = reDinheiro.findAll(tudo)
             .filter { it.groupValues[2].isBlank() }
             .map { numero(it.groupValues[1]) }
             .filter { it in 3.0..400.0 }
             .toList()
         if (valores.isEmpty()) return null
-        val valor = valores.max()
+        // Nas corridas "Negocia" há botões de contraproposta (valores maiores).
+        // O valor certo é o do botão "Aceitar por R$...". Se existir, usa ele.
+        val mAceitar = reAceitarPor.find(tudo)
+        val valor = if (mAceitar != null) numero(mAceitar.groupValues[1]) else valores.max()
 
         var km = reKm.findAll(tudo).map { numero(it.groupValues[1]) }.filter { it in 0.0..300.0 }.sum()
         km += reMetros.findAll(tudo).map { numero(it.groupValues[1]) / 1000.0 }.sum()
